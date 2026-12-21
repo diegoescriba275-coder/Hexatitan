@@ -1,5 +1,7 @@
 # HexaTitan
 
+![HexaTitan: el agente MPPI imagina futuros con el campo de fluidos y llega; A* con mapa inicial choca. 20 escenas dinámicas × 2: A* éxito 0,72 y colisión 0,28; MPPI-HexaTitan éxito 1,00 y colisión 0,00](media/portada.svg)
+
 **Autor: Diego Escriba Vizcarro** (2026-12-21). Motor de fluidos 2D/2.5D/3D para
 juegos y agentes en CPU, sin GPU: una red pequeña de expertos
 (HexaBrain) evalúa el campo de velocidad alrededor de obstáculos,

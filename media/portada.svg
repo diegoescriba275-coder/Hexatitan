@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="HexaTitan: agente MPPI imaginando futuros con el campo de fluidos frente a A estrella">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#12233f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7ee2ff" stop-opacity="0.55"/><stop offset="1" stop-color="#7ee2ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <text x="48" y="62" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="700" fill="#ffffff">HexaTitan</text>
+  <text x="48" y="94" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#bcd3f5">Fluidos y agentes que imaginan futuros, en CPU y sin GPU · Diego Escriba Vizcarro</text>
+
+  <!-- viento / humo -->
+  <g fill="none" stroke="#5fb7e8" stroke-width="3" stroke-linecap="round" opacity="0.75">
+    <path d="M60 210 C 260 180, 420 250, 620 215 S 860 190, 905 205">
+      <animate attributeName="stroke-dasharray" values="4 26;26 4;4 26" dur="5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M60 300 C 280 270, 430 340, 640 300 S 850 275, 905 292" opacity="0.6">
+      <animate attributeName="stroke-dasharray" values="26 4;4 26;26 4" dur="6s" repeatCount="indefinite"/>
+    </path>
+    <path d="M60 390 C 300 360, 470 425, 680 385 S 860 365, 905 378" opacity="0.45">
+      <animate attributeName="stroke-dasharray" values="4 26;26 4;4 26" dur="7s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g fill="#9fdcff">
+    <circle r="4"><animateMotion dur="6s" repeatCount="indefinite" path="M60 210 C 260 180, 420 250, 620 215 S 860 190, 905 205"/></circle>
+    <circle r="3"><animateMotion dur="7s" begin="-2s" repeatCount="indefinite" path="M60 300 C 280 270, 430 340, 640 300 S 850 275, 905 292"/></circle>
+    <circle r="3"><animateMotion dur="8s" begin="-4s" repeatCount="indefinite" path="M60 390 C 300 360, 470 425, 680 385 S 860 365, 905 378"/></circle>
+  </g>
+
+  <!-- obstaculo movil -->
+  <g>
+    <rect x="430" y="205" width="92" height="150" rx="14" fill="#e8eef7"/>
+    <rect x="430" y="205" width="92" height="150" rx="14" fill="none" stroke="#8fb6dd" stroke-width="3"/>
+    <animateTransform attributeName="transform" type="translate" values="0 0; 0 42; 0 0" dur="6s" repeatCount="indefinite"/>
+  </g>
+  <text x="476" y="192" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#bcd3f5">obstáculo móvil</text>
+
+  <!-- A* choca -->
+  <path id="astar" d="M95 300 L455 292" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-dasharray="10 8"/>
+  <circle r="11" fill="#ff6b6b" stroke="#ffffff" stroke-width="3">
+    <animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;0.98;0.98;0" keyTimes="0;0.42;0.72;1" calcMode="linear" path="M95 300 L455 292"/>
+  </circle>
+  <g stroke="#ff6b6b" stroke-width="5" stroke-linecap="round">
+    <path d="M448 282 L472 306 M472 282 L448 306">
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.4;0.46;0.72;0.78" dur="6s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <text x="95" y="338" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#ff9a9a">A* con mapa inicial: no ve el viento</text>
+
+  <!-- MPPI llega -->
+  <path d="M95 300 C 250 300, 330 165, 476 150 C 620 135, 720 225, 865 285" fill="none" stroke="#57e389" stroke-width="4"/>
+  <circle r="34" fill="url(#glow)">
+    <animateMotion dur="6s" repeatCount="indefinite" path="M95 300 C 250 300, 330 165, 476 150 C 620 135, 720 225, 865 285"/>
+  </circle>
+  <circle r="11" fill="#57e389" stroke="#ffffff" stroke-width="3">
+    <animateMotion dur="6s" repeatCount="indefinite" path="M95 300 C 250 300, 330 165, 476 150 C 620 135, 720 225, 865 285"/>
+  </circle>
+  <text x="610" y="150" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" fill="#8ff0ae">MPPI imagina futuros con HexaTitan</text>
+
+  <!-- meta -->
+  <circle cx="865" cy="285" r="17" fill="none" stroke="#ffd166" stroke-width="4"/>
+  <circle cx="865" cy="285" r="5" fill="#ffd166"/>
+  <text x="865" y="330" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#ffd166">meta</text>
+  <circle cx="95" cy="300" r="6" fill="#ffffff"/>
+
+  <!-- datos reales -->
+  <rect x="48" y="438" width="864" height="66" rx="14" fill="#0e1a30" stroke="#2c4a73"/>
+  <text x="72" y="466" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#ffffff">20 escenas dinámicas × 2 repeticiones:  <tspan fill="#ff9a9a">A* éxito 0,72 · colisión 0,28</tspan>   <tspan fill="#8ff0ae">MPPI-HexaTitan éxito 1,00 · colisión 0,00</tspan></text>
+  <text x="72" y="492" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#9db8d8">Esquema animado de la demo en vídeo (media/demo_agente.mp4). Límites: campo estacionario por escena, tiempos en VM compartida, sin validar en Unity real.</text>
+</svg>
