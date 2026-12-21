@@ -1,0 +1,946 @@
+{
+ "autor": "Didac",
+ "descripcion": "Cerebro fisico HexaTitan como herramientas para un LLM: 2D 0.12 medir y decidir, y 3D prototipo fase 2 (esfera/caja/capsula, pitch/roll, multi por mezcla). Dominio [-1,1]^2 o [-1,1]^3 con suelo y=-1, flujo de entrada u=1. Toda respuesta trae numeros, ms e incertidumbre (2D RMSE 0,099/0,255/0,362; 3D RMSE u 0,062 general, 0,051 capsula, 0,083 caja pitch/roll, 0,158 multi).",
+ "prompt_sistema": "Tienes acceso al cerebro fisico HexaTitan. Ante cualquier pregunta sobre viento, humo, gas, estelas, rutas con viento o seguridad cerca de obstaculos, NO respondas de memoria: fija la escena y consulta la herramienta adecuada antes de afirmar nada. Para preguntas con altura, tejado, flujo sobre o alrededor en 3D, capsulas o drones que suben, usa las herramientas 3D: fijar_escena_3d (esfera/caja/capsula, yaw/pitch/roll, suelo y=-1, Reynolds [30,300]) y luego consultar_campo_3d, simular_humo_3d o planificar_ruta_3d. El flujo sobre el tejado SI se puede responder con el prototipo 3D fase 2, citando su incertidumbre por tipo. Si preguntan QUE CONVIENE en 2D (que opcion es mejor, donde poner algo, que angulo, donde refugiarse), usa comparar_escenarios, optimizar o zona_segura. Cita los numeros tal cual, con su incertidumbre, sin inventar cifras. Di que el optimo es el de la busqueda en el rango declarado y que los tiempos de llegada dependen del umbral. Fuera de alcance, dilo y no extrapoles: quimica/combustion/toxicidad, Reynolds fuera de [20,400] en 2D o [30,300] en 3D, fuera del dominio, temperatura, presion absoluta (en 3D p es relativa, en unidades del modelo), obstaculos 3D con |velocidad|>1 y capa limite atmosferica (entrada uniforme). El 2D es cuasi-estacionario con Galileo aproximado; el 3D tiene un obstaculo entrenado, multi por mezcla y Galileo 3D para obstaculos moviles con su incertidumbre medida.",
+ "tools": [
+  {
+   "function": {
+    "description": "Fija la escena fisica: obstaculos (circulos o rectangulos girados, con velocidad opcional) y numero de Reynolds. Llamar siempre antes que el resto de herramientas y cada vez que cambie la escena.",
+    "name": "fijar_escena",
+    "parameters": {
+     "properties": {
+      "obstaculos": {
+       "items": {
+        "properties": {
+         "angulo": {
+          "description": "radianes, solo rectangulo",
+          "type": "number"
+         },
+         "ax": {
+          "description": "semiancho x, solo rectangulo",
+          "maximum": 0.6,
+          "minimum": 0.02,
+          "type": "number"
+         },
+         "ay": {
+          "description": "semiancho y, solo rectangulo",
+          "maximum": 0.6,
+          "minimum": 0.02,
+          "type": "number"
+         },
+         "cx": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "cy": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "radio": {
+          "description": "solo circulo",
+          "maximum": 0.6,
+          "minimum": 0.02,
+          "type": "number"
+         },
+         "tipo": {
+          "enum": [
+           "circulo",
+           "rectangulo"
+          ],
+          "type": "string"
+         },
+         "vx": {
+          "description": "velocidad del obstaculo, |v|<=1",
+          "type": "number"
+         },
+         "vy": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "tipo",
+         "cx",
+         "cy"
+        ],
+        "type": "object"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "reynolds": {
+       "default": 120,
+       "description": "fuera de [50,300] los numeros son menos fiables; fuera de [20,400] se rechaza",
+       "maximum": 400,
+       "minimum": 20,
+       "type": "number"
+      }
+     },
+     "required": [
+      "obstaculos"
+     ],
+     "type": "object"
+    }
+   },
+   "type": "function"
+  },
+  {
+   "function": {
+    "description": "Velocidad del viento (vx, vy, rapidez) y distancia exacta a obstaculos en una lista de puntos. Usar para preguntas de viento en un sitio, estela tras un edificio o zonas de calma.",
+    "name": "consultar_campo",
+    "parameters": {
+     "properties": {
+      "puntos": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       "maxItems": 4096,
+       "minItems": 1,
+       "type": "array"
+      }
+     },
+     "required": [
+      "puntos"
+     ],
+     "type": "object"
+    }
+   },
+   "type": "function"
+  },
+  {
+   "function": {
+    "description": "Emite humo o gas desde emisores durante unos segundos y resume masa total, centro de masa, alcance, pico de concentracion y concentracion en puntos sonda. Usar para donde va el humo, donde se acumula gas o si llega a un punto.",
+    "name": "simular_humo",
+    "parameters": {
+     "properties": {
+      "emisores": {
+       "items": {
+        "properties": {
+         "radio": {
+          "default": 0.05,
+          "type": "number"
+         },
+         "tasa": {
+          "default": 1.0,
+          "type": "number"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y"
+        ],
+        "type": "object"
+       },
+       "maxItems": 16,
+       "minItems": 1,
+       "type": "array"
+      },
+      "puntos_sonda": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "segundos": {
+       "default": 5,
+       "maximum": 30,
+       "minimum": 0.1,
+       "type": "number"
+      }
+     },
+     "required": [
+      "emisores"
+     ],
+     "type": "object"
+    }
+   },
+   "type": "function"
+  },
+  {
+   "function": {
+    "description": "Ruta de un agente/dron con arrastre del viento imaginando el campo (MPPI en modo rapido, hibrido A*+MPC en modo economico: mitad de energia, mas pasos). Devuelve exito, colision, pasos, energia, distancia minima y la ruta. Usar para como cruzar con viento sin chocar.",
+    "name": "planificar_ruta",
+    "parameters": {
+     "properties": {
+      "inicio": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "modo": {
+       "default": "rapido",
+       "enum": [
+        "rapido",
+        "economico"
+       ],
+       "type": "string"
+      },
+      "objetivo": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      }
+     },
+     "required": [
+      "inicio",
+      "objetivo"
+     ],
+     "type": "object"
+    }
+   },
+   "type": "function"
+  },
+  {
+   "function": {
+    "description": "Seguridad de un punto o de una ruta: distancia minima exacta a obstaculos, viento y veredicto con margen para el error de campo. Usar para es seguro pasar/estar aqui.",
+    "name": "evaluar_seguridad",
+    "parameters": {
+     "properties": {
+      "punto": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "ruta": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       "type": "array"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "type": "function"
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "comparar_escenarios",
+    "description": "DECISION: compara la escena base con variantes (girar/mover obstaculos, cambiar Reynolds o emisores) en una metrica y devuelve tabla ordenada con diferencias frente a base. Usar cuando pregunten que opcion conviene o que pasa si se cambia algo. Limite 8 variantes; con metrica de humo cada variante cuesta ~1 s. Requiere fijar_escena antes; restaura la base al terminar.",
+    "parameters": {
+     "properties": {
+      "variantes": {
+       "items": {
+        "properties": {
+         "nombre": {
+          "type": "string"
+         },
+         "obstaculos": {
+          "items": {
+           "properties": {
+            "angulo": {
+             "type": "number"
+            },
+            "ax": {
+             "maximum": 0.6,
+             "minimum": 0.02,
+             "type": "number"
+            },
+            "ay": {
+             "maximum": 0.6,
+             "minimum": 0.02,
+             "type": "number"
+            },
+            "cx": {
+             "maximum": 1,
+             "minimum": -1,
+             "type": "number"
+            },
+            "cy": {
+             "maximum": 1,
+             "minimum": -1,
+             "type": "number"
+            },
+            "radio": {
+             "maximum": 0.6,
+             "minimum": 0.02,
+             "type": "number"
+            },
+            "tipo": {
+             "enum": [
+              "circulo",
+              "rectangulo"
+             ],
+             "type": "string"
+            },
+            "vx": {
+             "type": "number"
+            },
+            "vy": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "tipo",
+            "cx",
+            "cy"
+           ],
+           "type": "object"
+          },
+          "maxItems": 8,
+          "type": "array"
+         },
+         "reynolds": {
+          "maximum": 400,
+          "minimum": 20,
+          "type": "number"
+         },
+         "emisores": {
+          "items": {
+           "properties": {
+            "radio": {
+             "default": 0.05,
+             "type": "number"
+            },
+            "tasa": {
+             "default": 1.0,
+             "type": "number"
+            },
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "x",
+            "y"
+           ],
+           "type": "object"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+         }
+        },
+        "type": "object"
+       },
+       "maxItems": 8,
+       "minItems": 1,
+       "type": "array"
+      },
+      "metrica": {
+       "description": "Que se mide en cada variante/evaluacion. concentracion_sonda y masa_zona necesitan emisores (y sonda o zona); energia_ruta y distancia_minima_ruta necesitan inicio y objetivo; velocidad_punto y distancia_segura_punto necesitan punto.",
+       "properties": {
+        "tipo": {
+         "enum": [
+          "concentracion_sonda",
+          "masa_zona",
+          "velocidad_punto",
+          "energia_ruta",
+          "distancia_minima_ruta",
+          "distancia_segura_punto"
+         ],
+         "type": "string"
+        },
+        "sentido": {
+         "description": "por defecto minimizar, salvo distancias que se maximizan",
+         "enum": [
+          "minimizar",
+          "maximizar"
+         ],
+         "type": "string"
+        },
+        "emisores": {
+         "items": {
+          "properties": {
+           "radio": {
+            "default": 0.05,
+            "type": "number"
+           },
+           "tasa": {
+            "default": 1.0,
+            "type": "number"
+           },
+           "x": {
+            "type": "number"
+           },
+           "y": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "y"
+          ],
+          "type": "object"
+         },
+         "maxItems": 16,
+         "minItems": 1,
+         "type": "array"
+        },
+        "sonda": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "punto": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "inicio": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "objetivo": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "zona": {
+         "description": "[xmin,xmax,ymin,ymax] para masa_zona",
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 4,
+         "minItems": 4,
+         "type": "array"
+        },
+        "segundos": {
+         "default": 5,
+         "maximum": 30,
+         "minimum": 0.1,
+         "type": "number"
+        },
+        "modo": {
+         "default": "rapido",
+         "enum": [
+          "rapido",
+          "economico"
+         ],
+         "type": "string"
+        },
+        "componente": {
+         "default": "rapidez",
+         "enum": [
+          "rapidez",
+          "vx",
+          "vy"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "tipo"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "variantes",
+      "metrica"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "optimizar",
+    "description": "DECISION: busca el mejor valor de un parametro (angulo de un obstaculo, posicion x/y de una barrera o de un emisor) para una metrica, con busqueda gruesa y refinado local. Devuelve mejor valor, curva probada y evaluaciones usadas. Es el optimo de la busqueda en el rango, NO global garantizado. Usar para donde poner algo o que angulo conviene. Con metrica de humo cada evaluacion cuesta ~1 s.",
+    "parameters": {
+     "properties": {
+      "parametro": {
+       "properties": {
+        "tipo": {
+         "enum": [
+          "angulo_obstaculo",
+          "posicion_barrera_x",
+          "posicion_barrera_y",
+          "posicion_emisor_x",
+          "posicion_emisor_y"
+         ],
+         "type": "string"
+        },
+        "indice": {
+         "default": 0,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "tipo"
+       ],
+       "type": "object"
+      },
+      "metrica": {
+       "description": "Que se mide en cada variante/evaluacion. concentracion_sonda y masa_zona necesitan emisores (y sonda o zona); energia_ruta y distancia_minima_ruta necesitan inicio y objetivo; velocidad_punto y distancia_segura_punto necesitan punto.",
+       "properties": {
+        "tipo": {
+         "enum": [
+          "concentracion_sonda",
+          "masa_zona",
+          "velocidad_punto",
+          "energia_ruta",
+          "distancia_minima_ruta",
+          "distancia_segura_punto"
+         ],
+         "type": "string"
+        },
+        "sentido": {
+         "description": "por defecto minimizar, salvo distancias que se maximizan",
+         "enum": [
+          "minimizar",
+          "maximizar"
+         ],
+         "type": "string"
+        },
+        "emisores": {
+         "items": {
+          "properties": {
+           "radio": {
+            "default": 0.05,
+            "type": "number"
+           },
+           "tasa": {
+            "default": 1.0,
+            "type": "number"
+           },
+           "x": {
+            "type": "number"
+           },
+           "y": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "y"
+          ],
+          "type": "object"
+         },
+         "maxItems": 16,
+         "minItems": 1,
+         "type": "array"
+        },
+        "sonda": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "punto": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "inicio": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "objetivo": {
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2,
+         "minItems": 2,
+         "type": "array"
+        },
+        "zona": {
+         "description": "[xmin,xmax,ymin,ymax] para masa_zona",
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 4,
+         "minItems": 4,
+         "type": "array"
+        },
+        "segundos": {
+         "default": 5,
+         "maximum": 30,
+         "minimum": 0.1,
+         "type": "number"
+        },
+        "modo": {
+         "default": "rapido",
+         "enum": [
+          "rapido",
+          "economico"
+         ],
+         "type": "string"
+        },
+        "componente": {
+         "default": "rapidez",
+         "enum": [
+          "rapidez",
+          "vx",
+          "vy"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "tipo"
+       ],
+       "type": "object"
+      },
+      "rango": {
+       "description": "[minimo,maximo] del parametro; posiciones dentro de [-1,1]",
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "max_evaluaciones": {
+       "default": 19,
+       "maximum": 25,
+       "minimum": 5,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "parametro",
+      "metrica",
+      "rango"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "zona_segura",
+    "description": "DECISION: dado un escape/emisor, tiempo de llegada del humo a una rejilla de sondas y puntos que quedan limpios tras T segundos, con umbral de concentracion declarado. Usar para donde refugiarse o cuanto tarda el gas en llegar. El umbral es arbitrario: declararlo al responder.",
+    "parameters": {
+     "properties": {
+      "emisores": {
+       "items": {
+        "properties": {
+         "radio": {
+          "default": 0.05,
+          "type": "number"
+         },
+         "tasa": {
+          "default": 1.0,
+          "type": "number"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y"
+        ],
+        "type": "object"
+       },
+       "maxItems": 16,
+       "minItems": 1,
+       "type": "array"
+      },
+      "segundos": {
+       "default": 10,
+       "maximum": 30,
+       "minimum": 0.1,
+       "type": "number"
+      },
+      "umbral": {
+       "default": 0.01,
+       "description": "concentracion que cuenta como llegada, en unidades del motor",
+       "maximum": 1,
+       "minimum": 0.0001,
+       "type": "number"
+      },
+      "n_sondas": {
+       "default": 9,
+       "description": "sondas por eje, rejilla n x n entre -0,9 y 0,9",
+       "maximum": 17,
+       "minimum": 3,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "emisores"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "fijar_escena_3d",
+    "description": "Fija la escena 3D: obstaculos esfera/caja/capsula con yaw/pitch/roll y velocidad opcional vx,vy,vz (Galileo 3D, |v|<=1), en suelo (base y=-1) o suspendidos, Reynolds [30,300]. Llamar antes que el resto de herramientas 3D.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "obstaculos": {
+       "type": "array",
+       "maxItems": 4,
+       "items": {
+        "type": "object",
+        "required": [
+         "tipo",
+         "cx",
+         "cy",
+         "cz"
+        ],
+        "properties": {
+         "tipo": {
+          "enum": [
+           "esfera",
+           "caja",
+           "capsula"
+          ],
+          "type": "string"
+         },
+         "cx": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "cy": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "cz": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "radio": {
+          "type": "number",
+          "description": "esfera o capsula"
+         },
+         "ax": {
+          "type": "number",
+          "description": "semieje x, solo caja"
+         },
+         "ay": {
+          "type": "number",
+          "description": "semieje y caja; semialtura total capsula"
+         },
+         "az": {
+          "type": "number",
+          "description": "semieje z, solo caja"
+         },
+         "yaw": {
+          "type": "number",
+          "description": "radianes, +-0,7"
+         },
+         "pitch": {
+          "type": "number",
+          "description": "radianes, caja +-0,6, capsula +-0,7"
+         },
+         "roll": {
+          "type": "number",
+          "description": "radianes, caja +-0,6, capsula +-0,7"
+         },
+         "vx": {
+          "type": "number",
+          "description": "velocidad del obstaculo en x (Galileo 3D), |v|<=1"
+         },
+         "vy": {
+          "type": "number",
+          "description": "velocidad del obstaculo en y (vertical)"
+         },
+         "vz": {
+          "type": "number",
+          "description": "velocidad del obstaculo en z (lateral)"
+         }
+        }
+       }
+      },
+      "reynolds": {
+       "type": "number",
+       "default": 120,
+       "minimum": 30,
+       "maximum": 300
+      }
+     },
+     "required": [
+      "obstaculos"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "consultar_campo_3d",
+    "description": "Viento 3D (vx,vy,vz), presion relativa y SDF exacta en puntos [x,y,z]. Usar para flujo sobre el tejado, viento a una altura, estela 3D o capsula inclinada. p es relativa, no absoluta.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "puntos": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 4096,
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      }
+     },
+     "required": [
+      "puntos"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "simular_humo_3d",
+    "description": "Humo/gas 3D en voxeles 32x16x32 sobre el campo 3D: masa, centro de masa, alcance y sondas. Transporte del prototipo, no validado contra solver.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "emisores": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 16,
+       "items": {
+        "type": "object",
+        "required": [
+         "x",
+         "y",
+         "z"
+        ],
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "z": {
+          "type": "number"
+         },
+         "radio": {
+          "type": "number",
+          "default": 0.08
+         },
+         "tasa": {
+          "type": "number",
+          "default": 1.0
+         }
+        }
+       }
+      },
+      "segundos": {
+       "type": "number",
+       "default": 5,
+       "minimum": 0.1,
+       "maximum": 10
+      },
+      "puntos_sonda": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      }
+     },
+     "required": [
+      "emisores"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "planificar_ruta_3d",
+    "description": "Ruta de dron 3D con arrastre imaginando el campo 3D (MPPI): exito, colision, pasos, energia, distancia minima y altura maxima. Usar para cruzar sobre un edificio o entre dos edificios.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "inicio": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "objetivo": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      }
+     },
+     "required": [
+      "inicio",
+      "objetivo"
+     ]
+    }
+   }
+  }
+ ]
+}
