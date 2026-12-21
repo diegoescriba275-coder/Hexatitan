@@ -1,0 +1,82 @@
+[
+ {
+  "path": "HexaTitan_0.14.0.pdf",
+  "sha256": "b6ecf2d5b40dea3b5d7053150750f7d94ab56b0fa7b0bba963002ec4db650bf9",
+  "bytes": 778393
+ },
+ {
+  "path": "chip/HexaBrain_chip_familia_QAT.pdf",
+  "sha256": "95dd4c404376ab234ba595a63f0daa026f2524d623e3eaf1890ca6a22f2398b4",
+  "bytes": 82517
+ },
+ {
+  "path": "chip/qat_familia_figura.png",
+  "sha256": "58f3bb27173e68f9bfc7e7826f2542c29b56d6aef2667aa725556030d13ee72d",
+  "bytes": 57067
+ },
+ {
+  "path": "demo_volumen.png",
+  "sha256": "4d0ad71ee7e55aacd51aeffc8a21fc5e5145aa477529a70b8397c20886ddee01",
+  "bytes": 16999
+ },
+ {
+  "path": "media/demo_agente.mp4",
+  "sha256": "b6e8ebad639fef1f21873b9a48824258be031b1b0ca90a74362aa516791cc498",
+  "bytes": 2140499
+ },
+ {
+  "path": "media/demo_agente_poster.png",
+  "sha256": "dcf265536cca23d0e0fe723151708bc3ddec2fd3599b51f481ea61ecadc29f88",
+  "bytes": 125974
+ },
+ {
+  "path": "puente_llm/Puente_HexaTitan_LLM.pdf",
+  "sha256": "1dc52a10bb2862c60591b8187cb3c5991b4a49fbf910a1e1f1fd125be67a4c83",
+  "bytes": 15479
+ },
+ {
+  "path": "runtime/Runtime_int8_multiagente.pdf",
+  "sha256": "9c67ac6c93403bdecb720fd8dbce5d0560c0ae50ba4b1e8374f3f3961255f2f3",
+  "bytes": 396274
+ },
+ {
+  "path": "runtime/demo_runtime.png",
+  "sha256": "4bf915c5544789ab9f33f5ffb4971da3188c50f96001d953d1ac5a8de2375f3d",
+  "bytes": 279263
+ },
+ {
+  "path": "weights/hexa_qat_int8_hxq8.bin",
+  "sha256": "52b2cc488f34aa4010ea947d9d5664fc4b91c0b92b642e32c56350e8f357bc52",
+  "bytes": 25254
+ },
+ {
+  "path": "weights/hexa_weights_0.10.0.bin",
+  "sha256": "7a546b09d52a02261a83f5b62645ab2d1f894c7adf99a84d7cf8d5d474d1c7de",
+  "bytes": 74112
+ },
+ {
+  "path": "weights/hexa_weights_0.8.0.bin",
+  "sha256": "bebadcb1d8417f71ea1146ae73153f3ccb62145c802f277b15900fef56f571fc",
+  "bytes": 117000
+ },
+ {
+  "path": "weights/hexa_weights_0.9.1.bin",
+  "sha256": "562d568c8d3372b2f5469fb86d85eee4f8b65fa2af3d91e15f97478a70d668ff",
+  "bytes": 43292
+ },
+ {
+  "path": "weights/hexa_weights_3d.bin",
+  "sha256": "5871d14cf2afe3a4c251dd257bc0f4291d3dc74fab903e95f4c4d198c00d61e4",
+  "bytes": 119612
+ },
+ {
+  "path": "weights/hexa_weights_7d.bin",
+  "sha256": "0cf7181c44d5f359678e11e0c614af2e550afc8724bd09fc93f2edf246dbd8fd",
+  "bytes": 77232
+ },
+ {
+  "path": "weights/hexa_weights_rect8.bin",
+  "sha256": "2c88cdce745f2b621bae0ddbdfda0109a57ee5081c21a7671500f4f445100922",
+  "bytes": 52656
+ }
+]

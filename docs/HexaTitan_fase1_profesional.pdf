@@ -1,0 +1,36 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1397 >>
+stream
+BT /F1 11 Tf 56 780 Td 15 TL (HexaTitan - Fase 1 profesional) Tj T* (Autor: Didac \(2026-12-21\). Nada publicado.) Tj T* () Tj T* (1\) Kernel int8 vectorizado integrado en el runtime) Tj T* (Fijar escena \(campo int8 64x64 con mezcla\): 25,8 ms -> 3,47 ms) Tj T* (a 1 hilo y 1,14 ms a 4 hilos \(medianas, VM compartida,) Tj T* (make native\). Rondas: 64 agentes 5,36 ms en serie,) Tj T* (1,4-1,8 ms a 4 hilos; 32 agentes 2,70 / 1,55 ms.) Tj T* (Validacion contra solver repetida: metricas identicas) Tj T* (\(base exito 1,00/1,00; meta violaciones 0,00/0,01\).) Tj T* (Negativo: sin -march=native fijar escena cuesta ~15 ms;) Tj T* (32 agentes a 2 hilos no gana nada medible.) Tj T* () Tj T* (2\) Paquete listo para publicar, sin publicar) Tj T* (Repo limpio: motor 0.14 + runtime int8 + puente MCP +) Tj T* (agente + video demo, README con autoria y limites,) Tj T* (guia de instalacion, ejemplo Unity \(no verificado en) Tj T* (editor real\), CHANGELOG y checklist de publicacion.) Tj T* (Licencia en borrador MIT con opciones marcadas para que) Tj T* (Didac elija; no decidida por el.) Tj T* (Pendiente de Didac: licencia, firma exacta, seleccion) Tj T* (de repositorios GitHub, prueba en su PC y Unity real,) Tj T* (y aprobacion del contenido antes de subir nada.) Tj T* () Tj T* (Verificado desde la copia del paquete: motor todo OK) Tj T* (\(46 CHECK\), runtime 18 CHECK a 4 hilos.) Tj T* ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Title (HexaTitan fase 1 profesional) /Author (Didac) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001690 00000 n 
+0000001758 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+1833
+%%EOF
